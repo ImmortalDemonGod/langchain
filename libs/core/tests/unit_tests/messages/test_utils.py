@@ -1813,6 +1813,29 @@ def test_get_buffer_string_xml_basic() -> None:
     assert result == expected
 
 
+def test_get_buffer_string_xml_truncation_respects_max_len() -> None:
+    long_payload = "a" * 800
+    messages = [
+        AIMessage(
+            content=[
+                {
+                    "type": "server_tool_call",
+                    "id": "call_1",
+                    "name": "test",
+                    "args": {"payload": long_payload},
+                }
+            ]
+        )
+    ]
+    result = get_buffer_string(messages, format="xml")
+
+    m = re.search(r"<server_tool_call[^>]*>(.*?)</server_tool_call>", result)
+    assert m
+    inner = m.group(1)
+    assert inner.endswith("...")
+    assert len(inner) == 500
+
+
 def test_get_buffer_string_xml_custom_prefixes() -> None:
     """Test XML format with custom human and ai prefixes."""
     messages = [
@@ -2489,9 +2512,9 @@ def test_get_buffer_string_xml_text_plain_truncation() -> None:
         ),
     ]
     result = get_buffer_string(messages, format="xml")
-    # Should be truncated to 500 chars + "..."
-    assert "x" * 500 + "..." in result
-    assert "x" * 501 not in result
+    # Should be truncated to 500 chars total, including "..."
+    assert "x" * 497 + "..." in result
+    assert "x" * 498 not in result
 
 
 def test_get_buffer_string_xml_server_tool_call_args_truncation() -> None:

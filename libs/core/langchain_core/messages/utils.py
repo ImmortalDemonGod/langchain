@@ -132,9 +132,12 @@ _XML_CONTENT_BLOCK_MAX_LEN = 500
 
 def _truncate(text: str, max_len: int = _XML_CONTENT_BLOCK_MAX_LEN) -> str:
     """Truncate text to `max_len` characters, adding ellipsis if truncated."""
+    ellipsis = "..."
     if len(text) <= max_len:
         return text
-    return text[:max_len] + "..."
+    if max_len <= len(ellipsis):
+        return ellipsis[:max_len]
+    return text[: max_len - len(ellipsis)] + ellipsis
 
 
 def _format_content_block_xml(block: dict) -> str | None:
